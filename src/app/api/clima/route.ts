@@ -133,8 +133,9 @@ export async function POST(req: Request) {
     ]);
 
     return NextResponse.json({ data: datosIA });
-  } catch (err: any) {
+  } catch (err) {
     console.error(err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    const message = err instanceof Error ? err.message : "Error interno";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
