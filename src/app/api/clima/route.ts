@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI, type GenerativeModel } from "@google/generative-ai";
 import { GoogleAIFileManager } from "@google/generative-ai/server";
 import fs from "fs";
 import path from "path";
@@ -44,7 +44,11 @@ export async function GET() {
 // Función RETRY con EXPONENTIAL BACKOFF (cada vez esperas el doble de largas) cuando Gemini falla por tráfico
 // con CAP de 8 segundos (tiempo máximo en el Exponential)
 // Función para reintentar si Google está ocupado
-async function generarConReintento(model, contenido, maxIntentos = 6) {
+async function generarConReintento(
+  model: GenerativeModel,
+  contenido: Parameters<GenerativeModel["generateContent"]>[0],
+  maxIntentos = 6
+) {
   let espera = 2000; // Empezamos en 2 segundos
 
   for (let i = 0; i < maxIntentos; i++) {
@@ -52,7 +56,8 @@ async function generarConReintento(model, contenido, maxIntentos = 6) {
       return await model.generateContent(contenido);
     } catch (err) {
       // Si es error de saturación y NO es el último intento...
-      if ((err.status === 503 || err.status === 429) && i < maxIntentos - 1) {
+      const status = (err as { status?: number }).status;
+      if ((status === 503 || status === 429) && i < maxIntentos - 1) {
 
         // El "jitter" añade entre 0 y 1 segundo al azar
         const jitter = Math.random() * 1000;
@@ -74,6 +79,7 @@ async function generarConReintento(model, contenido, maxIntentos = 6) {
       throw err;
     }
   }
+  throw new Error("Se agotaron los reintentos con Gemini");
 }
 
 
