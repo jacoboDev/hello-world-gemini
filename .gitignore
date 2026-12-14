@@ -64,5 +64,9 @@ __pycache__/
 docs/content/*
 !docs/content/.gitkeep
 
-
-
+# Añadido en la limpieza de diciembre de 2026
+.env.*
+!.env.example
+!.example.env.local
+.vscode/
+.idea/
